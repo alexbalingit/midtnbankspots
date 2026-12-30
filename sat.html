@@ -713,13 +713,19 @@ const SPOTS = {
      {n:5,ll:[35.59322,-86.68926],w:'Deep hole below the park',x:'cut bait — cats · Jitterbug at dusk'}]
  },
  'new-lake':{
-   title:'New Lake Park (Lewisburg)', sub:'Largemouth + bluegill + cats · 47-ac community reservoir', center:[35.40290,-86.84050], zoom:16, unverified:true,
+   title:'New Lake Park (Lewisburg)', sub:'Largemouth · crappie · bluegill · cats — ~28-ac city reservoir', center:[35.40330,-86.84060], zoom:innerWidth<500?16:17, unverified:true,
+   fold:true, gate:'Not field-verified — pins placed from satellite + depth chart (2026-12-30), not yet fished. Depths are approximate; “fish down” depths are a winter-crappie starting point.',
+   depth:'https://www.gpsnauticalcharts.com/main/nautical-chart/us_cc_tn_new_lake_m25_tn-new-lake-nautical-chart.html',
    targets:[
-     {n:1,ll:[35.40315,-86.83931],w:'Ramp / dock bank',x:'crappie jig · worm for panfish'},
-     {n:2,ll:[35.40254,-86.84198],w:'Mid-lake basin (deep)',x:'Texas worm, slow'},
-     {n:3,ll:[35.40576,-86.84178],w:'Upper creek-inflow flat',x:'topwater first light · spinnerbait'},
-     {n:4,ll:[35.40054,-86.84505],w:'Dam riprap end',x:'craw crankbait on the rock'},
-     {n:5,ll:[35.40235,-86.83837],w:'Shoreline laydowns (east bank)',x:'wacky Senko to the wood'}],
+     {n:1,ll:[35.40246,-86.83850],w:'Concrete structure off the dam',x:'~21 ft of water · fish 10–15 ft down'},
+     {n:2,ll:[35.40247,-86.83903],w:'Deep basin near the dam (boat/kayak)',x:'~20 ft of water · fish 10–15 ft down'},
+     {n:3,ll:[35.40272,-86.84017],w:'Mid-lake basin edge (boat/kayak)',x:'15–20 ft of water · fish 8–12 ft down'},
+     {n:4,ll:[35.40245,-86.84114],w:'West arm mouth (boat/kayak)',x:'12–15 ft of water · fish 7–10 ft down'},
+     {n:5,ll:[35.40172,-86.83936],w:'South cove point (boat/kayak)',x:'10–20 ft of water · fish 8–12 ft down'},
+     {n:6,ll:[35.40362,-86.84022],w:'North arm mouth, east bank',x:'8–14 ft of water · fish 5–9 ft down'},
+     {n:7,ll:[35.40278,-86.83861],w:'Dam riprap',x:'craw crankbait on the rock'},
+     {n:8,ll:[35.40239,-86.84304],w:'Boat ramp bank',x:'crappie jig · worm for panfish'},
+     {n:9,ll:[35.40526,-86.84127],w:'Upper creek-inflow flat (north arm)',x:'topwater first light · spinnerbait'}],
    haz:'Largemouth: 15" minimum, 5/day here.'
  },
  'narrows':{
@@ -857,8 +863,12 @@ cfg.targets.forEach(t=>{
   L.marker(t.ll,{icon:ic}).addTo(map).bindPopup(pop,{maxWidth:230});
   leg += `<div class="r"><span class="b">${t.n}</span><span><span class="w">${t.w}</span> <span class="x">— ${t.x}</span></span></div>`;
 });
+if(cfg.depth) leg += '<a href="'+cfg.depth+'" target="_blank" rel="noopener" style="display:block;text-align:center;background:#2b6cb0;color:#fff;text-decoration:none;padding:8px;border-radius:7px;font-size:12.5px;font-weight:700;margin-top:9px">Open depth chart ↗</a>';
 if(cfg.haz) leg += `<div class="haz">${cfg.haz}</div>`;
+if(cfg.gate) leg = leg.replace(/⚠️ Not field-verified[^<]*/, '⚠️ '+cfg.gate);
+if(cfg.fold) leg = '<details'+(innerWidth<800?'':' open')+'><summary style="cursor:pointer;font-weight:800;color:#7a2f12">Spots + depths</summary><div style="margin-top:8px">'+leg+'</div></details>';
 document.getElementById('leg').innerHTML = leg;
+if(cfg.fold && innerWidth<800){const L0=document.getElementById('leg').style; L0.top='auto'; L0.bottom='28px'; L0.maxHeight='70vh'; L0.overflow='auto';}
 document.querySelector('#map').insertAdjacentHTML('afterend','<div class="cred">Imagery © Esri, Maxar</div>');
 </script>
 </body>
