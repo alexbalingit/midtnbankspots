@@ -275,6 +275,7 @@
               font-size:12px;font-weight:700;text-decoration:none;color:var(--field);letter-spacing:.01em}
   .card a.park{background:var(--pine)} .card a.water{background:var(--brass);color:#15160f}
   .card a.dir{background:var(--moss)} .card a.castb{background:var(--blaze)}
+  .card a.depthb{background:var(--slate);grid-column:1/-1}
   .leaflet-popup-content-wrapper{border-radius:16px;background:var(--field);color:var(--ink);
       box-shadow:0 16px 44px rgba(15,16,11,.4);border:1px solid rgba(168,133,62,.35)}
   .leaflet-popup-content{margin:14px 16px;font-family:var(--sans)}
@@ -954,6 +955,7 @@ const I = {
   fish:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="9.5" cy="12" rx="7" ry="4.6"/><path d="M15.5 12l6.5-4.2v8.4Z"/><circle cx="5.6" cy="10.8" r="1.05" fill="#efe9d8"/></svg>',
   nav:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.8l7 2.6 2.6 7L21 3Z"/></svg>',
   target:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5V6M12 18v4.5M1.5 12H6M18 12h4.5"/></svg>',
+  depth:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7c3-2 5 2 8 0s5-2 8 0 3 1 4 0M5 13c3-2 5 1 7 0s4-1 7 0M9 18.5c2-1 4-1 6 0"/></svg>',
   walk:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="4.5" r="2"/><path d="M10 20.5 12 15l-2-4 1.5-4.5L15 8l3 2.5M9.5 11 7 12.5M12 15l3 5.5"/></svg>',
   gps:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>',
   tap:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11.5V5a1.8 1.8 0 0 1 3.6 0v5.2l4.4 1.3c.9.3 1.5 1.2 1.3 2.1l-.8 4.3a2.5 2.5 0 0 1-2.5 2.1H11a2.5 2.5 0 0 1-1.9-.9L5 14.5a1.6 1.6 0 0 1 2.3-2.2L9 13.7"/></svg>',
@@ -1046,11 +1048,53 @@ const GROUNDED = new Set([
 // "Cast Map Evidence Audit - 2026-07-01.md"); vales-mill, leftwich, chickasaw passed clean.
 const UNVERIFIED_CAST = new Set(['tf-hurricane','tf-lost-creek','tf-dam','tf-statepark','nolin-dam','nolin-wax','nolin-iberia','nolin-conoloway','elk-tn50','iron-bridge','three-forks','normandy','howard-bridge','henry-horton','williamsport','pinkerton','harlinsdale','wc-rec','ladd','jim-warren','river-park','tower-park','deerwood','edwin-warner','williamsport-bridge','yanahli','riverwalk','riverside','fountain-creek','carpenter-bridge','hardison-mill','milltown','henry-horton-ramp','new-lake','narrows','newsoms-mill','hidden-lake','mullins-mill','vfw','fishermans','dement','old-stone-fort','old-dam-ford','stone-bridge','veto-rd','cf-longbranch','cf-happyhollow','cf-bettys','lake-acorn','farris-creek','percy-priest','old-hickory','cheatham','pickwick-tail','nickajack-tail','chickamauga-tail','sanders-ferry','lock-4','hunters-point','wb-bellcove','wb-roddy','fl-lenoir','mh-dam','mh-greenway','mh-knoxpier','obey-tail','rock-island-gorge','soho-tail','watauga-tail','cherokee-tail','cordell-hull-tail','clinch-tail']);
 
+// ── depth charts (2026-12-30) ────────────────────────────────────────────────
+// LINK ONLY to the i-Boating web map, centered on the spot's water pin — never embed or trace
+// its contours. Each lake was opened and checked by eye: full = contours lake-wide,
+// partial = main channel charted, coves often blank. Lakes with no contours are left out.
+// [city-group prefix, chart title, partial?, zoom (default 14)] — first match wins
+const DEPTH_LAKES = [
+  ['Tims Ford —','Tims Ford Lake'],['Woods Reservoir —','Woods Reservoir'],['Nolin River Lake','Nolin River Lake'],
+  ['Kentucky Lake — mid-lake','Kentucky Lake',1],['Kentucky Lake —','Kentucky Lake'],['Nickajack —','Nickajack Lake'],
+  ['Chickamauga Lake —','Chickamauga Lake',1],
+  ['Dale Hollow Lake —','Dale Hollow Lake'],['Boone Lake —','Boone Lake'],['South Holston Lake —','South Holston Lake'],
+  ['Watauga Lake —','Watauga Lake'],['Cherokee Lake —','Cherokee Lake'],['Fort Patrick Henry Lake —','Fort Patrick Henry Lake'],
+  ['Norris Lake —','Norris Lake'],['Douglas Lake','Douglas Lake'],['Reelfoot Lake —','Reelfoot Lake'],
+  ['Old Hickory Lake —','Old Hickory Lake',1],['Lake Barkley —','Lake Barkley',1],['Cordell Hull Lake —','Cordell Hull Lake',1],
+  ['Fort Loudoun Lake —','Fort Loudoun Lake',1],['Melton Hill Lake —','Melton Hill Lake',1],['Watts Bar Lake —','Watts Bar Lake',1]
+];
+// lake spots that sit inside a mixed (river / tailwater) city group
+const DEPTH_SPOTS = {
+  'New Lake Park (Lewisburg)':['New Lake',0,16],'Williamsport Lakes (TWRA)':['Williamsport Lakes',0,15.5],
+  'Barton Springs piers (Normandy Lake)':['Normandy Lake'],
+  'Chickamauga Dam Day Use Area (lake side)':['Chickamauga Lake'],
+  'Booker T. Washington SP — main-point pier':['Chickamauga Lake'],
+  'Big Ridge State Park (Maynardville)':['Norris Lake',1], // cove is blank
+  'Lock A Campground bank (Cheatham Lake)':['Cheatham Lake',1]
+};
+// in a lake group but not on charted lake water (tailwaters, headwaters, separate ponds)
+const DEPTH_SKIP = new Set([
+  'Tailwater Rec Area (below Nolin Dam)','Bacon Creek Ramp (Nolin KY headwaters)','Broad Ford — KY 1214 bridge (Nolin R.)',
+  'Dabbs Ford Bridge (Elk R. / upper Woods)','Nances Ferry — Holston tailwater wade (Jefferson City)',
+  'Douglas Dam Tailwater Campground (TVA · French Broad)','Boone Dam tailwater — trophy trout head (FPH)',
+  'Cove Lake State Park (Caryville)'
+]);
+function depthChart(s){
+  if(DEPTH_SKIP.has(s.n)) return null;
+  const hit = DEPTH_SPOTS[s.n] || (DEPTH_LAKES.find(l=>s.city.startsWith(l[0]))||[]).slice(1);
+  if(!hit.length) return null;
+  const part=!!hit[1];
+  return {part, url:'https://fishing-app.gpsnauticalcharts.com/i-boating-fishing-web-app/fishing-marine-charts-navigation.html?title='
+    +encodeURIComponent(hit[0]).replace(/%20/g,'+')+'#'+(hit[2]||14)+'/'+s.water[0]+'/'+s.water[1]};
+}
+
 // ── spot card (shared by desktop popup + mobile sheet) ───────────────────────
 function renderCard(s){
   const col = CAT[s.cat].c;
   const castUV = s.cast && UNVERIFIED_CAST.has(s.cast);
   const castBtn = s.cast ? `<a class="btn castb" href="sat.html?id=${s.cast}" target="_blank" rel="noopener">${I.target} Cast map${castUV?'*':''}</a>` : '';
+  const dc = depthChart(s);
+  const depthBtn = dc ? `<a class="btn depthb" href="${dc.url}" target="_blank" rel="noopener">${I.depth} Open depth chart${dc.part?' · main channel only':''}</a>` : '';
   const uvNote = !GROUNDED.has(s.n) ? `<div class="uv"><b>Unverified pin</b> — satellite-placed, not field-scouted. Confirm on the water.</div>` : '';
   return `<div class="card">
      <h3>${s.n}</h3>
@@ -1066,6 +1110,7 @@ function renderCard(s){
        <a class="btn water" href="${gmaps(s.water)}" target="_blank" rel="noopener">${I.fish} Water pin</a>
        <a class="btn dir" href="${gdir(s.park)}" target="_blank" rel="noopener">${I.nav} Navigate</a>
        ${castBtn}
+       ${depthBtn}
      </div>
    </div>`;
 }
